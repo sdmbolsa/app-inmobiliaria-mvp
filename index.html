@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Salutalia Inversión | Analizador Inmobiliario</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Salutalia Inversión</p>
+        <h1>Analizador de oportunidades inmobiliarias</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn secondary" id="loadSampleBtn" type="button">Datos de ejemplo</button>
+        <button class="btn primary" id="newOperationBtn" type="button">Nueva operación</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" aria-label="Navegación principal">
+      <button class="nav-item active" data-view="dashboard" type="button">Panel</button>
+      <button class="nav-item" data-view="importText" type="button">Importar texto</button>
+      <button class="nav-item" data-view="operation" type="button">Operación</button>
+      <button class="nav-item" data-view="quick" type="button">Checklist rápido</button>
+      <button class="nav-item" data-view="calculator" type="button">Calculadora</button>
+      <button class="nav-item" data-view="long" type="button">Checklist largo</button>
+      <button class="nav-item" data-view="result" type="button">Resultado</button>
+      <button class="nav-item" data-view="saved" type="button">Guardadas</button>
+      <button class="nav-item" data-view="import" type="button">Importar datos</button>
+    </aside>
+
+    <main class="main-content">
+      <section class="view active" id="dashboardView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Vista general</p>
+            <h2>Panel de decisión</h2>
+          </div>
+          <div class="section-actions">
+            <button class="btn secondary" id="dashboardSavedBtn" type="button">Ver operaciones guardadas</button>
+            <button class="btn secondary" id="dashboardImportBtn" type="button">Importar operación desde Excel</button>
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric-card">
+            <span>Operaciones guardadas</span>
+            <strong id="savedCount">0</strong>
+            <small>En este navegador</small>
+          </article>
+          <article class="metric-card">
+            <span>Operación activa</span>
+            <strong id="activeOperationName">Sin seleccionar</strong>
+            <small id="activeOperationMeta">Crea o carga una operación</small>
+          </article>
+          <article class="metric-card">
+            <span>Puntuación actual</span>
+            <strong id="dashboardScore">0</strong>
+            <small id="dashboardVerdict">Pendiente de datos</small>
+          </article>
+          <article class="metric-card">
+            <span>Próximo paso</span>
+            <strong id="dashboardNextStep">Datos básicos</strong>
+            <small>Flujo guiado</small>
+          </article>
+        </div>
+
+        <p class="local-storage-note">Las operaciones guardadas se almacenan localmente en este navegador/dispositivo. No se comparten entre usuarios.</p>
+
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-title">
+              <h3>Flujo de análisis</h3>
+              <span class="status-pill">5 pasos</span>
+            </div>
+            <div class="step-list">
+              <button class="step-card" data-view="operation" type="button">
+                <span>1</span>
+                <div>
+                  <strong>Datos básicos</strong>
+                  <small>Tipo de operación, compra y características principales.</small>
+                </div>
+              </button>
+              <button class="step-card" data-view="quick" type="button">
+                <span>2</span>
+                <div>
+                  <strong>Checklist rápido</strong>
+                  <small>Descartar pronto lo que no encaja.</small>
+                </div>
+              </button>
+              <button class="step-card" data-view="calculator" type="button">
+                <span>3</span>
+                <div>
+                  <strong>Números principales</strong>
+                  <small>Costes, financiación y métricas según la estrategia.</small>
+                </div>
+              </button>
+              <button class="step-card" data-view="long" type="button">
+                <span>4</span>
+                <div>
+                  <strong>Validación final</strong>
+                  <small>Legal, comunidad, mercado, riesgos y ejecución.</small>
+                </div>
+              </button>
+              <button class="step-card" data-view="result" type="button">
+                <span>5</span>
+                <div>
+                  <strong>Resultado</strong>
+                  <small>Veredicto, riesgos, datos pendientes e informe.</small>
+                </div>
+              </button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title">
+              <h3>Últimas operaciones</h3>
+              <button class="link-button" data-view="saved" type="button">Ver todas</button>
+            </div>
+            <div class="saved-list compact" id="recentOperations"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="operationView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Paso 1</p>
+            <h2>Datos básicos</h2>
+          </div>
+          <div class="progress-wrap" aria-label="Progreso de la operación">
+            <span id="progressText">20%</span>
+            <div class="progress-bar"><span id="progressBar"></span></div>
+          </div>
+        </div>
+
+        <form class="panel form-panel" id="basicForm">
+          <div class="panel-title">
+            <h3>Identificación y estrategia</h3>
+            <span class="status-pill">Obligatorio</span>
+          </div>
+          <div class="form-grid">
+            <label>Nombre de la operación
+              <input required data-path="name" type="text" placeholder="Piso Calle Mayor 23">
+            </label>
+            <label>Dirección o zona
+              <input required data-path="address" type="text" placeholder="Barrio, calle, municipio">
+            </label>
+            <label class="wide">Enlace del anuncio
+              <input data-path="listingUrl" type="url" placeholder="https://...">
+            </label>
+            <label>Tipo de operación
+              <select data-path="operationType" id="operationTypeSelect">
+                <option value="flipping">Flipping house</option>
+                <option value="traditional_rent">Alquiler tradicional</option>
+                <option value="room_rent">Alquiler por habitaciones</option>
+              </select>
+            </label>
+            <label>Tipo de compra
+              <select data-path="purchaseType" id="purchaseTypeSelect">
+                <option value="cash">Al contado</option>
+                <option value="mortgage">Con hipoteca</option>
+              </select>
+            </label>
+            <label>Precio de compra
+              <div class="field-with-status">
+                <input required data-path="generalData.purchasePrice" type="number" min="0" step="1000" placeholder="80000">
+                <select class="confidence-select" data-path="assumptions.generalData.purchasePrice" aria-label="Estado del precio de compra">
+                  <option value="confirmed">Confirmado</option>
+                  <option value="estimated">Estimado</option>
+                  <option value="pending">Pendiente</option>
+                </select>
+              </div>
+            </label>
+            <label>Metros cuadrados
+              <input required data-path="generalData.squareMeters" type="number" min="0" step="1">
+            </label>
+            <label>Habitaciones generales del inmueble
+              <input required data-path="generalData.bedrooms" type="number" min="0" step="1">
+            </label>
+            <label>Baños
+              <input required data-path="generalData.bathrooms" type="number" min="0" step="1">
+            </label>
+            <label>Planta
+              <input required data-path="generalData.floor" type="text" placeholder="3º">
+            </label>
+            <label>Ascensor
+              <select data-path="generalData.elevator">
+                <option value="yes">Sí</option>
+                <option value="no">No</option>
+                <option value="unknown">Desconocido</option>
+              </select>
+            </label>
+            <label>Estado general
+              <select data-path="generalData.condition">
+                <option value="good">Bueno</option>
+                <option value="average">Medio</option>
+                <option value="to_renovate">Para reformar</option>
+                <option value="complex">Reforma compleja</option>
+              </select>
+            </label>
+            <label>Situación
+              <select data-path="generalData.occupancy">
+                <option value="free">Libre</option>
+                <option value="rented">Arrendada</option>
+                <option value="occupied">Ocupada</option>
+                <option value="unknown">Desconocida</option>
+              </select>
+            </label>
+            <label>Zona
+              <select data-path="generalData.areaQuality">
+                <option value="good">Buena</option>
+                <option value="medium">Media</option>
+                <option value="bad">Mala</option>
+                <option value="conflict">Conflictiva</option>
+              </select>
+            </label>
+            <label class="wide">Estrategia prevista
+              <textarea data-path="generalData.strategy" rows="3" placeholder="Compra, reforma y alquiler / venta según estrategia..."></textarea>
+            </label>
+            <label>Comunidad mensual
+              <div class="field-with-status">
+                <input data-path="financialData.monthlyCommunity" type="number" min="0" step="5">
+                <select class="confidence-select" data-path="assumptions.financialData.monthlyCommunity" aria-label="Estado de comunidad mensual">
+                  <option value="estimated">Estimado</option>
+                  <option value="confirmed">Confirmado</option>
+                  <option value="pending">Pendiente</option>
+                </select>
+              </div>
+            </label>
+            <label>IBI anual
+              <div class="field-with-status">
+                <input data-path="financialData.annualIbi" type="number" min="0" step="10">
+                <select class="confidence-select" data-path="assumptions.financialData.annualIbi" aria-label="Estado de IBI anual">
+                  <option value="estimated">Estimado</option>
+                  <option value="confirmed">Confirmado</option>
+                  <option value="pending">Pendiente</option>
+                </select>
+              </div>
+            </label>
+            <label data-operation-types="traditional_rent room_rent">Alquiler mensual esperado
+              <div class="field-with-status">
+                <input data-path="financialData.expectedMonthlyRent" type="number" min="0" step="50">
+                <select class="confidence-select" data-path="assumptions.financialData.expectedMonthlyRent" aria-label="Estado del alquiler mensual esperado">
+                  <option value="estimated">Estimado</option>
+                  <option value="confirmed">Confirmado</option>
+                  <option value="pending">Pendiente</option>
+                </select>
+              </div>
+            </label>
+            <label data-operation-types="flipping">Precio de venta estimado
+              <div class="field-with-status">
+                <input data-path="financialData.expectedSalePrice" type="number" min="0" step="1000">
+                <select class="confidence-select" data-path="assumptions.financialData.expectedSalePrice" aria-label="Estado del precio de venta estimado">
+                  <option value="estimated">Estimado</option>
+                  <option value="confirmed">Confirmado</option>
+                  <option value="pending">Pendiente</option>
+                </select>
+              </div>
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <section class="view" id="importTextView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Importación inteligente</p>
+            <h2>Importar texto</h2>
+          </div>
+          <div class="progress-wrap">
+            <span>Texto</span>
+            <div class="progress-bar"><span style="width:35%"></span></div>
+          </div>
+        </div>
+
+        <article class="panel smart-fill-panel">
+          <div class="panel-title">
+            <div>
+              <h3>Autorrellenar desde texto</h3>
+              <p>Pega aquí el texto de un anuncio, una transcripción de visita o tus notas. La app intentará detectar datos de operación, calculadora, checklist rápido, checklist largo y observaciones.</p>
+            </div>
+            <span class="status-pill">Opcional</span>
+          </div>
+          <div id="smartTextBlocks" class="smart-text-blocks"></div>
+          <div class="action-row smart-fill-actions">
+            <button class="btn secondary" id="analyzeSmartTextsBtn" type="button">Analizar texto</button>
+            <button class="btn secondary" id="addSmartTextBtn" type="button">Añadir otro texto</button>
+            <button class="btn primary" id="applyDetectedDataBtn" type="button">Aplicar todos los datos detectados</button>
+            <button class="btn secondary" id="applyHighConfidenceDataBtn" type="button">Aplicar solo alta confianza</button>
+            <button class="btn danger" id="clearSmartTextsBtn" type="button">Limpiar detección</button>
+          </div>
+          <div id="detectedDataPreview" class="detected-preview" hidden></div>
+        </article>
+      </section>
+
+      <section class="view" id="quickView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Paso 2</p>
+            <h2>Checklist rápido de descarte</h2>
+          </div>
+          <div class="progress-wrap">
+            <span>40%</span>
+            <div class="progress-bar"><span style="width:40%"></span></div>
+          </div>
+        </div>
+        <div class="accordion-list" id="quickChecklistContainer"></div>
+      </section>
+
+      <section class="view" id="calculatorView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Paso 3</p>
+            <h2>Calculadora inicial</h2>
+          </div>
+          <div class="progress-wrap">
+            <span>60%</span>
+            <div class="progress-bar"><span style="width:60%"></span></div>
+          </div>
+        </div>
+
+        <div class="calculator-layout">
+          <form class="panel form-panel" id="calculatorForm">
+            <div class="panel-title">
+              <h3>Costes y financiación</h3>
+              <span class="status-pill">Básico v1</span>
+            </div>
+
+            <div class="form-subsection">
+              <h4>Costes de compra y adecuación</h4>
+              <div class="form-grid">
+                <label>Precio de compra
+                  <div class="field-with-status">
+                    <input data-path="financialData.purchasePrice" type="number" min="0" step="1000">
+                    <select class="confidence-select" data-path="assumptions.financialData.purchasePrice" aria-label="Estado del precio de compra">
+                      <option value="confirmed">Confirmado</option>
+                      <option value="estimated">Estimado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>ITP
+                  <div class="field-with-status">
+                    <input data-path="financialData.itp" type="number" min="0" step="100">
+                    <select class="confidence-select" data-path="assumptions.financialData.itp" aria-label="Estado del ITP">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Notaría / registro / gestoría
+                  <div class="field-with-status">
+                    <input data-path="financialData.notaryRegistry" type="number" min="0" step="100">
+                    <select class="confidence-select" data-path="assumptions.financialData.notaryRegistry" aria-label="Estado de notaría, registro y gestoría">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Comisión inmobiliaria
+                  <div class="field-with-status">
+                    <input data-path="financialData.agencyFee" type="number" min="0" step="100">
+                    <select class="confidence-select" data-path="assumptions.financialData.agencyFee" aria-label="Estado de comisión inmobiliaria">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Tipo de reforma
+                  <select data-path="financialData.renovationType">
+                    <option value="light">Ligera</option>
+                    <option value="medium">Media</option>
+                    <option value="full">Integral</option>
+                    <option value="complex">Compleja</option>
+                    <option value="custom">Importe manual</option>
+                  </select>
+                </label>
+                <label>Reforma
+                  <div class="field-with-status">
+                    <input data-path="financialData.renovation" type="number" min="0" step="500">
+                    <select class="confidence-select" data-path="assumptions.financialData.renovation" aria-label="Estado de reforma">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Mobiliario
+                  <div class="field-with-status">
+                    <input data-path="financialData.furniture" type="number" min="0" step="100">
+                    <select class="confidence-select" data-path="assumptions.financialData.furniture" aria-label="Estado de mobiliario">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Otros gastos
+                  <input data-path="financialData.otherCosts" type="number" min="0" step="100">
+                </label>
+              </div>
+            </div>
+
+            <div class="form-subsection" id="financingSection">
+              <h4>Financiación</h4>
+              <div class="form-grid">
+                <label data-purchase-types="cash">Capital aportado
+                  <input data-path="financialData.capitalContributed" type="number" min="0" step="1000">
+                </label>
+                <label data-purchase-types="cash">Gastos de compra
+                  <input data-path="financialData.purchaseCosts" type="number" min="0" step="100" readonly>
+                </label>
+                <label data-purchase-types="cash">Inversión total
+                  <input data-path="financialData.totalInvestment" type="number" min="0" step="100" readonly>
+                </label>
+
+                <label data-purchase-types="mortgage">Porcentaje financiado
+                  <input data-path="financialData.financingPercent" type="number" min="0" max="100" step="1">
+                </label>
+                <label data-purchase-types="mortgage">Importe hipotecado
+                  <input data-path="financialData.mortgageAmount" type="number" min="0" step="1000">
+                </label>
+                <label data-purchase-types="mortgage">Entrada aportada
+                  <input data-path="financialData.downPayment" type="number" min="0" step="1000">
+                </label>
+                <label data-purchase-types="mortgage">Tipo de interés anual
+                  <input data-path="financialData.annualInterest" type="number" min="0" step="0.05">
+                </label>
+                <label data-purchase-types="mortgage">Plazo en años
+                  <input data-path="financialData.termYears" type="number" min="1" step="1">
+                </label>
+                <label data-purchase-types="mortgage">Cuota mensual hipotecaria
+                  <div class="field-with-status">
+                    <input data-path="financialData.monthlyMortgagePayment" type="number" min="0" step="10">
+                    <select class="confidence-select" data-path="assumptions.financialData.monthlyMortgagePayment" aria-label="Estado de cuota mensual hipotecaria">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label data-purchase-types="mortgage">Gastos de compra
+                  <input data-path="financialData.purchaseCosts" type="number" min="0" step="100" readonly>
+                </label>
+                <label data-purchase-types="mortgage">Capital total aportado
+                  <input data-path="financialData.totalCapitalContributed" type="number" min="0" step="100" readonly>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-subsection" data-operation-types="traditional_rent room_rent">
+              <h4>Alquiler</h4>
+              <div class="form-grid">
+                <label>Alquiler mensual estimado
+                  <div class="field-with-status">
+                    <input data-path="financialData.expectedMonthlyRent" type="number" min="0" step="50">
+                    <select class="confidence-select" data-path="assumptions.financialData.expectedMonthlyRent" aria-label="Estado del alquiler mensual estimado">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Gastos mensuales
+                  <input data-path="financialData.monthlyExpenses" type="number" min="0" step="10">
+                </label>
+              </div>
+            </div>
+
+            <div class="form-subsection" data-operation-types="room_rent">
+              <h4>Alquiler por habitaciones</h4>
+              <div class="form-grid">
+                <label>Número de habitaciones actuales
+                  <input data-path="financialData.currentRooms" type="number" min="0" step="1">
+                </label>
+                <label>Número de habitaciones alquilables
+                  <input data-path="financialData.rentableRooms" type="number" min="0" step="1">
+                </label>
+                <label>Alquiler medio por habitación
+                  <div class="field-with-status">
+                    <input data-path="financialData.averageRoomRent" type="number" min="0" step="25">
+                    <select class="confidence-select" data-path="assumptions.financialData.averageRoomRent" aria-label="Estado del alquiler medio por habitación">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Ingresos con todas las habitaciones alquiladas
+                  <input data-path="financialData.fullRoomIncome" type="number" min="0" step="25" readonly>
+                </label>
+                <label>Escenario prudente con una habitación vacía
+                  <input data-path="financialData.oneRoomVacantIncome" type="number" min="0" step="25" readonly>
+                </label>
+                <label>Escenario estrés con dos habitaciones vacías
+                  <input data-path="financialData.twoRoomsVacantIncome" type="number" min="0" step="25" readonly>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-subsection" data-operation-types="flipping">
+              <h4>Flipping house</h4>
+              <div class="form-grid">
+                <label>Precio de venta estimado
+                  <div class="field-with-status">
+                    <input data-path="financialData.expectedSalePrice" type="number" min="0" step="1000">
+                    <select class="confidence-select" data-path="assumptions.financialData.expectedSalePrice" aria-label="Estado del precio de venta estimado">
+                      <option value="estimated">Estimado</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="pending">Pendiente</option>
+                    </select>
+                  </div>
+                </label>
+                <label>Gastos de venta
+                  <input data-path="financialData.saleCosts" type="number" min="0" step="100">
+                </label>
+                <label>Plazo de venta estimado (meses)
+                  <input data-path="financialData.saleTimelineMonths" type="number" min="0" step="1">
+                </label>
+              </div>
+            </div>
+          </form>
+
+          <aside class="panel results-panel">
+            <div class="panel-title">
+              <h3>Métricas principales</h3>
+              <button class="link-button" id="recalculateBtn" type="button">Recalcular</button>
+            </div>
+            <div class="result-kpis">
+              <div><span>Inversión total</span><strong id="metricTotalInvestment">0 €</strong></div>
+              <div data-operation-types="traditional_rent room_rent"><span>Flujo mensual</span><strong id="metricCashflow">0 €</strong></div>
+              <div data-operation-types="traditional_rent room_rent"><span>Rentabilidad bruta</span><strong id="metricGrossYield">0%</strong></div>
+              <div data-operation-types="traditional_rent room_rent"><span>Rentabilidad neta</span><strong id="metricNetYield">0%</strong></div>
+              <div data-operation-types="traditional_rent room_rent"><span>Rentabilidad sobre capital</span><strong id="metricCashOnCash">0%</strong></div>
+              <div data-operation-types="traditional_rent room_rent"><span>Años para recuperar capital</span><strong id="metricPayback">-</strong></div>
+              <div data-operation-types="flipping"><span>Beneficio flipping</span><strong id="metricFlipProfit">0 €</strong></div>
+              <div data-operation-types="flipping"><span>ROI flipping</span><strong id="metricRoi">0%</strong></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="longView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Paso 4</p>
+            <h2>Checklist largo de validación</h2>
+          </div>
+          <div class="progress-wrap">
+            <span>80%</span>
+            <div class="progress-bar"><span style="width:80%"></span></div>
+          </div>
+        </div>
+        <div class="accordion-list" id="longChecklistContainer"></div>
+      </section>
+
+      <section class="view" id="resultView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Paso 5</p>
+            <h2>Resultado e informe</h2>
+          </div>
+          <div class="progress-wrap">
+            <span>100%</span>
+            <div class="progress-bar"><span style="width:100%"></span></div>
+          </div>
+        </div>
+
+        <div class="report-layout">
+          <article class="panel verdict-panel" id="verdictCard">
+            <div>
+              <span class="status-pill">Veredicto</span>
+              <h3 id="verdictTitle">Pendiente de datos</h3>
+              <p id="verdictNextStep">Completa los datos básicos para obtener una recomendación.</p>
+            </div>
+            <div class="score-ring" id="scoreRing">0</div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title">
+              <h3>Puntuación</h3>
+              <span class="status-pill">0-100</span>
+            </div>
+            <div class="score-bars" id="scoreBreakdown"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title"><h3>Motivos positivos</h3></div>
+            <ul class="insight-list positive" id="positiveReasons"></ul>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title"><h3>Riesgos y advertencias</h3></div>
+            <ul class="insight-list risk" id="riskReasons"></ul>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title"><h3>Datos pendientes</h3></div>
+            <ul class="insight-list pending" id="pendingData"></ul>
+          </article>
+
+          <article class="panel scenarios-panel">
+            <div class="panel-title">
+              <h3>Escenarios</h3>
+              <span class="status-pill">Optimista / Neutro / Pesimista</span>
+            </div>
+            <div id="scenarioWarnings" class="scenario-warnings"></div>
+            <div id="scenariosTableContainer"></div>
+          </article>
+        </div>
+
+        <div class="action-row">
+          <button class="btn secondary" id="printReportBtn" type="button">Imprimir / Guardar como PDF</button>
+          <button class="btn secondary" id="downloadPdfBtn" type="button">Descargar informe PDF</button>
+          <button class="btn primary" id="generateReportBtn" type="button">Generar informe</button>
+        </div>
+        <div id="printableReport" class="printable-report" aria-hidden="true"></div>
+      </section>
+
+      <section class="view" id="savedView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Guardado local</p>
+            <h2>Operaciones guardadas</h2>
+          </div>
+          <button class="btn primary" id="savedCreateBtn" type="button">Nueva operación</button>
+        </div>
+        <div class="saved-list" id="savedOperations"></div>
+      </section>
+
+      <section class="view" id="importView">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Excel</p>
+            <h2>Importar datos</h2>
+          </div>
+          <div class="section-actions">
+            <button class="btn secondary" id="saveImportedExcelBtn" type="button">Guardar Excel importado en la operación</button>
+            <button class="btn primary" id="mapImportedBtn" type="button">Intentar autorrellenar campos básicos</button>
+          </div>
+        </div>
+
+        <article class="panel import-panel">
+          <div class="upload-zone">
+            <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" multiple>
+            <div>
+              <strong>Sube uno o varios Excel</strong>
+              <span>Se mostrarán las hojas detectadas y una vista previa de las primeras filas.</span>
+            </div>
+          </div>
+          <div class="import-feedback" id="importFeedback" hidden></div>
+          <div class="imported-files" id="importedFilesContainer"></div>
+        </article>
+
+        <article class="panel smart-import-panel">
+          <div class="panel-title">
+            <h3>Importación inteligente</h3>
+            <span class="status-pill">Preparado para ampliar</span>
+          </div>
+          <div class="smart-import-grid">
+            <section>
+              <h4>Pegar texto de anuncio</h4>
+              <textarea id="listingTextInput" rows="7" placeholder="Pega aquí el texto del anuncio inmobiliario..."></textarea>
+              <button class="btn secondary" id="parseListingTextBtn" type="button">Detectar datos del anuncio</button>
+            </section>
+            <section>
+              <h4>Pegar transcripción de visita</h4>
+              <textarea id="visitTranscriptInput" rows="7" placeholder="Pega aquí la transcripción de la visita..."></textarea>
+              <button class="btn secondary" id="parseVisitTranscriptBtn" type="button">Detectar datos de la visita</button>
+            </section>
+            <section>
+              <h4>Importar desde enlace de Idealista</h4>
+              <input id="idealistaUrlInput" type="url" placeholder="URL de Idealista">
+              <p>La importación automática desde Idealista se añadirá en una versión futura. Para usar la API oficial será necesario disponer de acceso/API key y probablemente un backend seguro para no exponer credenciales.</p>
+              <button class="btn secondary" id="fetchIdealistaBtn" type="button">Comprobar enlace</button>
+            </section>
+          </div>
+          <div class="import-feedback" id="smartImportFeedback" hidden></div>
+        </article>
+      </section>
+
+      <div class="bottom-actions">
+        <button class="btn secondary" id="prevStepBtn" type="button">Anterior</button>
+        <button class="btn secondary" id="saveOperationBtn" type="button">Guardar</button>
+        <button class="btn danger" id="clearOperationBtn" type="button">Limpiar datos</button>
+        <button class="btn primary" id="nextStepBtn" type="button">Siguiente</button>
+      </div>
+    </main>
+  </div>
+
+  <template id="savedOperationTemplate">
+    <article class="saved-card">
+      <div>
+        <strong></strong>
+        <span></span>
+      </div>
+      <div class="saved-actions">
+        <button class="btn small secondary load" type="button">Cargar</button>
+        <button class="btn small secondary rename" type="button">Renombrar</button>
+        <button class="btn small secondary duplicate" type="button">Duplicar</button>
+        <button class="btn small danger delete" type="button">Eliminar</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
